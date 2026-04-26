@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Polynomial Equation Solver</title>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500;600&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+  <div class="wrapper">
+    <header>
+      <div class="badge">Numnerical Methods Mini Project</div>
+      <h1>Polynomial<br><span>Equation Solver</span></h1>
+      <p class="subtitle">Linear · Quadratic · Cubic · Newton-Raphson · Bisection</p>
+    </header>
+
+    <!-- METHOD TABS -->
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('linear')">Linear</button>
+      <button class="tab-btn" onclick="switchTab('quadratic')">Quadratic</button>
+      <button class="tab-btn" onclick="switchTab('cubic')">Cubic</button>
+      <button class="tab-btn" onclick="switchTab('newton')">Newton-Raphson</button>
+      <button class="tab-btn" onclick="switchTab('bisection')">Bisection</button>
+    </div>
+
+    <!-- EQUATION DISPLAY -->
+    <div class="eq-display" id="eq-display">ax + b = 0</div>
+
+    <!-- INPUT PANELS -->
+    <div class="input-panel" id="panel-linear">
+      <div class="input-grid cols-2">
+        <div class="field"><label>a (coefficient of x)</label><input type="number" id="l-a" value="2"
+            placeholder="e.g. 2" /></div>
+        <div class="field"><label>b (constant)</label><input type="number" id="l-b" value="-8" placeholder="e.g. -8" />
+        </div>
+      </div>
+      <button class="solve-btn" onclick="solveLinear()">▶ SOLVE</button>
+    </div>
+
+    <div class="input-panel" id="panel-quadratic" style="display:none">
+      <div class="input-grid cols-3">
+        <div class="field"><label>a (x²)</label><input type="number" id="q-a" value="1" /></div>
+        <div class="field"><label>b (x)</label><input type="number" id="q-b" value="-5" /></div>
+        <div class="field"><label>c (constant)</label><input type="number" id="q-c" value="6" /></div>
+      </div>
+      <button class="solve-btn" onclick="solveQuadratic()">▶ SOLVE</button>
+    </div>
+
+    <div class="input-panel" id="panel-cubic" style="display:none">
+      <div class="input-grid cols-4">
+        <div class="field"><label>a (x³)</label><input type="number" id="c-a" value="1" /></div>
+        <div class="field"><label>b (x²)</label><input type="number" id="c-b" value="-6" /></div>
+        <div class="field"><label>c (x)</label><input type="number" id="c-c" value="11" /></div>
+        <div class="field"><label>d (constant)</label><input type="number" id="c-d" value="-6" /></div>
+      </div>
+      <button class="solve-btn" onclick="solveCubic()">▶ SOLVE</button>
+    </div>
+
+    <div class="input-panel" id="panel-newton" style="display:none">
+      <p class="coeff-hint">Enter coefficients from highest to lowest degree. e.g. x³ - 6x² + 11x - 6 → 1, -6, 11, -6
+      </p>
+      <div class="input-grid cols-2">
+        <div class="field"><label>Coefficients (comma-separated)</label><input type="text" id="nr-coeff"
+            value="1, -6, 11, -6" placeholder="e.g. 1, -5, 6" /></div>
+        <div class="field"><label>Initial Guess (x₀)</label><input type="number" id="nr-guess" value="0.5" step="0.1" />
+        </div>
+      </div>
+      <button class="solve-btn" onclick="solveNewton()">▶ SOLVE</button>
+    </div>
+
+    <div class="input-panel" id="panel-bisection" style="display:none">
+      <p class="coeff-hint">Provide an interval [a, b] where f(a) and f(b) have opposite signs (root must exist in
+        between).</p>
+      <div class="input-grid cols-3">
+        <div class="field"><label>Coefficients</label><input type="text" id="bi-coeff" value="1, -6, 11, -6" /></div>
+        <div class="field"><label>Interval Start (a)</label><input type="number" id="bi-a" value="0" step="0.1" /></div>
+        <div class="field"><label>Interval End (b)</label><input type="number" id="bi-b" value="1.5" step="0.1" /></div>
+      </div>
+      <button class="solve-btn" onclick="solveBisection()">▶ SOLVE</button>
+    </div>
+
+    <!-- ERROR -->
+    <div class="error-box" id="error-box"></div>
+
+    <!-- RESULTS -->
+    <div class="results" id="results">
+      <div class="result-box">
+        <div class="result-header" id="result-header">Solution</div>
+        <div class="roots-grid" id="roots-grid"></div>
+        <div class="meta-row" id="meta-row"></div>
+
+        <!-- Graph -->
+        <div class="graph-section" id="graph-section">
+          <p class="graph-label">Function Graph f(x)</p>
+          <canvas id="graph"></canvas>
+        </div>
+
+        <!-- Iteration Table -->
+        <div class="iter-section" id="iter-section" style="display:none">
+          <button class="iter-toggle" onclick="toggleTable()">▼ Show Iteration Table</button>
+          <div class="iter-table-wrap" id="iter-table-wrap">
+            <table>
+              <thead id="iter-head"></thead>
+              <tbody id="iter-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- EXAMPLES -->
+    <div class="examples">
+      <h3>Quick Examples</h3>
+      <div class="examples-grid">
+        <div class="example-card" onclick="loadExample('linear')">
+          <div class="eq">3x - 9 = 0</div>
+          <div class="desc">Linear · root: 3</div>
+        </div>
+        <div class="example-card" onclick="loadExample('quadratic')">
+          <div class="eq">x² - 5x + 6 = 0</div>
+          <div class="desc">Quadratic · roots: 2, 3</div>
+        </div>
+        <div class="example-card" onclick="loadExample('complex')">
+          <div class="eq">x² + 4 = 0</div>
+          <div class="desc">Quadratic · complex roots</div>
+        </div>
+        <div class="example-card" onclick="loadExample('cubic')">
+          <div class="eq">x³ - 6x² + 11x - 6 = 0</div>
+          <div class="desc">Cubic · roots: 1, 2, 3</div>
+        </div>
+        <div class="example-card" onclick="loadExample('newton')">
+          <div class="eq">x⁴ - 4x² + 4 = 0</div>
+          <div class="desc">Newton-Raphson · degree 4</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ── SOLVER CORE (JS port of Python logic) ──────────────────────────────
+
+    const Solver = {
+      linear(a, b) {
+        if (a === 0) throw new Error("Coefficient 'a' cannot be zero.");
+        const x = -b / a;
+        return { roots: [+x.toFixed(6)], type: "linear", real_roots: 1, nature: "One real root" };
+      },
+
+      quadratic(a, b, c) {
+        if (a === 0) return this.linear(b, c);
+        const D = b * b - 4 * a * c;
+        if (D > 0) {
+          const r1 = (-b + Math.sqrt(D)) / (2 * a);
+          const r2 = (-b - Math.sqrt(D)) / (2 * a);
+          return { roots: [+r1.toFixed(6), +r2.toFixed(6)], discriminant: +D.toFixed(6), type: "quadratic", real_roots: 2, nature: "Two distinct real roots" };
+        } else if (D === 0) {
+          const r = -b / (2 * a);
+          return { roots: [+r.toFixed(6)], discriminant: 0, type: "quadratic", real_roots: 1, nature: "One repeated real root" };
+        } else {
+          const re = -b / (2 * a), im = Math.sqrt(-D) / (2 * a);
+          return {
+            roots: [`${+re.toFixed(6)}+${+im.toFixed(6)}i`, `${+re.toFixed(6)}-${+im.toFixed(6)}i`],
+            discriminant: +D.toFixed(6), type: "quadratic", real_roots: 0, nature: "Two complex conjugate roots"
+          };
+        }
+      },
+
+      cubic(a, b, c, d) {
+        if (a === 0) return this.quadratic(b, c, d);
+        const p = (3 * a * c - b * b) / (3 * a * a);
+        const q = (2 * b * b * b - 9 * a * b * c + 27 * a * a * d) / (27 * a * a * a);
+        const disc = -(4 * p * p * p + 27 * q * q);
+        const shift = b / (3 * a);
+        let roots = [];
+        if (disc > 0) {
+          const m = 2 * Math.sqrt(-p / 3);
+          const theta = Math.acos((3 * q) / (p * m)) / 3;
+          for (let k = 0; k < 3; k++) roots.push(+(m * Math.cos(theta - 2 * Math.PI * k / 3) - shift).toFixed(6));
+        } else if (disc === 0) {
+          if (p === 0) roots = [+(-shift).toFixed(6)];
+          else roots = [+(3 * q / p - shift).toFixed(6), +(-3 * q / (2 * p) - shift).toFixed(6)];
+        } else {
+          const D2 = (q / 2) ** 2 + (p / 3) ** 3;
+          const sqrtD = Math.sqrt(Math.abs(D2));
+          const u = Math.cbrt(-q / 2 + sqrtD);
+          const v = Math.cbrt(-q / 2 - sqrtD);
+          const r1 = u + v - shift;
+          const re = -(u + v) / 2 - shift;
+          const im = Math.abs((u - v) * Math.sqrt(3) / 2);
+          roots = [+r1.toFixed(6), `${+re.toFixed(6)}+${+im.toFixed(6)}i`, `${+re.toFixed(6)}-${+im.toFixed(6)}i`];
+        }
+        const real_roots = roots.filter(r => typeof r === 'number').length;
+        return { roots, discriminant: +disc.toFixed(6), type: "cubic", real_roots, nature: `Discriminant = ${disc.toFixed(4)}` };
+      },
+
+      newtonRaphson(coeffs, x0 = 0, tol = 1e-7, maxIter = 1000) {
+        const f = x => coeffs.reduce((sum, c, i) => sum + c * Math.pow(x, coeffs.length - 1 - i), 0);
+        const fp = x => {
+          const n = coeffs.length - 1;
+          return coeffs.slice(0, n).reduce((sum, c, i) => sum + (n - i) * c * Math.pow(x, n - i - 1), 0);
+        };
+        let x = x0, err = 1, iters = [];
+        for (let i = 0; i < maxIter && err > tol; i++) {
+          const fx = f(x), fpx = fp(x);
+          if (Math.abs(fpx) < 1e-12) throw new Error("Derivative is zero. Choose a different initial guess.");
+          const xn = x - fx / fpx;
+          err = Math.abs(xn - x);
+          iters.push({ iteration: i + 1, x: +x.toFixed(8), "f(x)": +fx.toFixed(8), "f'(x)": +fpx.toFixed(8), x_new: +xn.toFixed(8), error: +err.toFixed(10) });
+          x = xn;
+        }
+        return { roots: [+x.toFixed(6)], root: +x.toFixed(6), iterations: iters.length, converged: err < tol, iteration_table: iters, type: "newton-raphson", "f(root)": +f(x).toFixed(10) };
+      },
+
+      bisection(coeffs, a, b, tol = 1e-6, maxIter = 100) {
+        const f = x => coeffs.reduce((sum, c, i) => sum + c * Math.pow(x, coeffs.length - 1 - i), 0);
+        if (f(a) * f(b) >= 0) throw new Error("f(a) and f(b) must have opposite signs. No root guaranteed in [a, b].");
+        let mid, fm, iters = [];
+        for (let i = 0; i < maxIter; i++) {
+          mid = (a + b) / 2; fm = f(mid);
+          iters.push({ iteration: i + 1, a: +a.toFixed(8), b: +b.toFixed(8), mid: +mid.toFixed(8), "f(mid)": +fm.toFixed(10), interval_width: +(b - a).toFixed(10) });
+          if (Math.abs(fm) < tol || (b - a) / 2 < tol) break;
+          f(a) * fm < 0 ? b = mid : a = mid;
+        }
+        return { roots: [+mid.toFixed(6)], root: +mid.toFixed(6), iterations: iters.length, converged: Math.abs(fm) < tol, iteration_table: iters, type: "bisection", "f(root)": +f(mid).toFixed(10) };
+      }
+    };
+
+    // ── STATE ──────────────────────────────────────────────────────────────
+    let currentTab = 'linear';
+    let lastCoeffs = [];
+
+    // ── UI HELPERS ─────────────────────────────────────────────────────────
+
+    function switchTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll('.tab-btn').forEach((b, i) => {
+        const tabs = ['linear', 'quadratic', 'cubic', 'newton', 'bisection'];
+        b.classList.toggle('active', tabs[i] === tab);
+      });
+      ['linear', 'quadratic', 'cubic', 'newton', 'bisection'].forEach(t => {
+        document.getElementById(`panel-${t}`).style.display = t === tab ? 'block' : 'none';
+      });
+      const eqs = { linear: 'ax + b = 0', quadratic: 'ax² + bx + c = 0', cubic: 'ax³ + bx² + cx + d = 0', newton: 'f(x) = aₙxⁿ + ... + a₁x + a₀ = 0', bisection: 'Find root in [a, b]' };
+      document.getElementById('eq-display').textContent = eqs[tab];
+      hideResults();
+    }
+
+    function showError(msg) {
+      const b = document.getElementById('error-box');
+      b.textContent = '⚠ ' + msg;
+      b.classList.add('show');
+      hideResults();
+    }
+
+    function clearError() { document.getElementById('error-box').classList.remove('show'); }
+
+    function hideResults() { document.getElementById('results').classList.remove('show'); }
+
+    function parseCoeffs(str) {
+      return str.split(',').map(s => {
+        const v = parseFloat(s.trim());
+        if (isNaN(v)) throw new Error(`Invalid coefficient: "${s.trim()}"`);
+        return v;
+      });
+    }
+
+    function displayResult(result, eqStr, coeffs) {
+      clearError();
+      lastCoeffs = coeffs || [];
+
+      document.getElementById('result-header').textContent = eqStr;
+
+      // Roots
+      const rg = document.getElementById('roots-grid');
+      rg.innerHTML = result.roots.map((r, i) =>
+        `<div class="root-chip"><div class="label">Root x${i + 1}</div><div class="value">${r}</div></div>`
+      ).join('');
+
+      // Meta
+      const mr = document.getElementById('meta-row');
+      const metas = [];
+      if (result.type) metas.push(`Method: <strong>${result.type}</strong>`);
+      if (result.real_roots !== undefined) metas.push(`Real roots: <strong>${result.real_roots}</strong>`);
+      if (result.nature) metas.push(`Nature: <strong>${result.nature}</strong>`);
+      if (result.discriminant !== undefined) metas.push(`Discriminant: <strong>${result.discriminant}</strong>`);
+      if (result.iterations) metas.push(`Iterations: <strong>${result.iterations}</strong>`);
+      if (result.converged !== undefined) metas.push(`Converged: <strong>${result.converged ? '✓ Yes' : '✗ No'}</strong>`);
+      if (result['f(root)'] !== undefined) metas.push(`f(root): <strong>${result['f(root)']}</strong>`);
+      mr.innerHTML = metas.map(m => `<div class="meta-chip">${m}</div>`).join('');
+
+      // Graph visibility
+      if (lastCoeffs.length > 0) {
+        document.getElementById('graph-section').style.display = 'block';
+      } else {
+        document.getElementById('graph-section').style.display = 'none';
+      }
+
+      // Iteration table
+      const iterSection = document.getElementById('iter-section');
+      if (result.iteration_table && result.iteration_table.length > 0) {
+        iterSection.style.display = 'block';
+        buildIterTable(result.iteration_table);
+      } else {
+        iterSection.style.display = 'none';
+      }
+
+      document.getElementById('results').classList.add('show');
+
+      // Draw graph after container is visible so canvas size is computed
+      if (lastCoeffs.length > 0) {
+        drawGraph(lastCoeffs, result);
+      }
+    }
+
+    function toggleTable() {
+      const wrap = document.getElementById('iter-table-wrap');
+      const btn = document.querySelector('.iter-toggle');
+      wrap.classList.toggle('show');
+      btn.textContent = wrap.classList.contains('show') ? '▲ Hide Iteration Table' : '▼ Show Iteration Table';
+    }
+
+    function buildIterTable(rows) {
+      const keys = Object.keys(rows[0]);
+      document.getElementById('iter-head').innerHTML = `<tr>${keys.map(k => `<th>${k}</th>`).join('')}</tr>`;
+      document.getElementById('iter-body').innerHTML = rows.slice(0, 50).map(row =>
+        `<tr>${keys.map(k => `<td>${row[k]}</td>`).join('')}</tr>`
+      ).join('');
+    }
+
+    // ── GRAPH ──────────────────────────────────────────────────────────────
+
+    function drawGraph(coeffs, result) {
+      const canvas = document.getElementById('graph');
+      const ctx = canvas.getContext('2d');
+      canvas.width = canvas.offsetWidth * window.devicePixelRatio;
+      canvas.height = canvas.offsetHeight * window.devicePixelRatio;
+      ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+      const W = canvas.offsetWidth, H = canvas.offsetHeight;
+
+      const f = x => coeffs.reduce((s, c, i) => s + c * Math.pow(x, coeffs.length - 1 - i), 0);
+
+      // Find real roots for range
+      const realRoots = result.roots.filter(r => typeof r === 'number');
+      let xMin = -5, xMax = 5;
+      if (realRoots.length > 0) {
+        xMin = Math.min(...realRoots) - 3;
+        xMax = Math.max(...realRoots) + 3;
+      }
+
+      const xs = Array.from({ length: 300 }, (_, i) => xMin + (xMax - xMin) * i / 299);
+      const ys = xs.map(f);
+      const yMin = Math.min(...ys.filter(isFinite));
+      const yMax = Math.max(...ys.filter(isFinite));
+      const yPad = (yMax - yMin) * 0.15 || 2;
+
+      const toX = x => (x - xMin) / (xMax - xMin) * W;
+      const toY = y => H - (y - (yMin - yPad)) / ((yMax + yPad) - (yMin - yPad)) * H;
+
+      ctx.clearRect(0, 0, W, H);
+
+      // Grid
+      ctx.strokeStyle = 'rgba(255,255,255,0.04)'; ctx.lineWidth = 1;
+      for (let i = 0; i <= 10; i++) {
+        const gx = W * i / 10;
+        ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, H * i / 10); ctx.lineTo(W, H * i / 10); ctx.stroke();
+      }
+
+      // Axes
+      const y0 = toY(0), x0 = toX(0);
+      ctx.strokeStyle = 'rgba(255,255,255,0.15)'; ctx.lineWidth = 1;
+      if (y0 >= 0 && y0 <= H) { ctx.beginPath(); ctx.moveTo(0, y0); ctx.lineTo(W, y0); ctx.stroke(); }
+      if (x0 >= 0 && x0 <= W) { ctx.beginPath(); ctx.moveTo(x0, 0); ctx.lineTo(x0, H); ctx.stroke(); }
+
+      // Curve
+      ctx.strokeStyle = '#8b5cf6'; ctx.lineWidth = 2;
+      ctx.beginPath();
+      let first = true;
+      for (let i = 0; i < xs.length; i++) {
+        const px = toX(xs[i]), py = toY(ys[i]);
+        if (!isFinite(py) || py < -200 || py > H + 200) { first = true; continue; }
+        first ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+        first = false;
+      }
+      ctx.stroke();
+
+      // Roots
+      realRoots.forEach(r => {
+        const px = toX(r), py = toY(0);
+        ctx.beginPath(); ctx.arc(px, py, 5, 0, 2 * Math.PI);
+        ctx.fillStyle = '#10b981'; ctx.fill();
+        ctx.strokeStyle = '#0d0d12'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = '#10b981'; ctx.font = 'bold 11px Space Mono, monospace';
+        ctx.fillText(`x=${r}`, px + 8, py - 6);
+      });
+    }
+
+    // ── SOLVERS ─────────────────────────────────────────────────────────────
+
+    function solveLinear() {
+      try {
+        const a = parseFloat(document.getElementById('l-a').value);
+        const b = parseFloat(document.getElementById('l-b').value);
+        if (isNaN(a) || isNaN(b)) throw new Error("Enter valid numbers.");
+        const res = Solver.linear(a, b);
+        displayResult(res, `${a}x + (${b}) = 0`, [a, b]);
+        document.getElementById('eq-display').textContent = `${a}x + (${b}) = 0`;
+      } catch (e) { showError(e.message); }
+    }
+
+    function solveQuadratic() {
+      try {
+        const a = parseFloat(document.getElementById('q-a').value);
+        const b = parseFloat(document.getElementById('q-b').value);
+        const c = parseFloat(document.getElementById('q-c').value);
+        if ([a, b, c].some(isNaN)) throw new Error("Enter valid numbers.");
+        const res = Solver.quadratic(a, b, c);
+        displayResult(res, `${a}x² + (${b})x + (${c}) = 0`, [a, b, c]);
+        document.getElementById('eq-display').textContent = `${a}x² + (${b})x + (${c}) = 0`;
+      } catch (e) { showError(e.message); }
+    }
+
+    function solveCubic() {
+      try {
+        const a = parseFloat(document.getElementById('c-a').value);
+        const b = parseFloat(document.getElementById('c-b').value);
+        const c = parseFloat(document.getElementById('c-c').value);
+        const d = parseFloat(document.getElementById('c-d').value);
+        if ([a, b, c, d].some(isNaN)) throw new Error("Enter valid numbers.");
+        const res = Solver.cubic(a, b, c, d);
+        displayResult(res, `${a}x³ + (${b})x² + (${c})x + (${d}) = 0`, [a, b, c, d]);
+        document.getElementById('eq-display').textContent = `${a}x³ + (${b})x² + (${c})x + (${d}) = 0`;
+      } catch (e) { showError(e.message); }
+    }
+
+    function solveNewton() {
+      try {
+        const coeffs = parseCoeffs(document.getElementById('nr-coeff').value);
+        const x0 = parseFloat(document.getElementById('nr-guess').value) || 0;
+        const res = Solver.newtonRaphson(coeffs, x0);
+        displayResult(res, `Newton-Raphson on degree-${coeffs.length - 1} polynomial`, coeffs);
+      } catch (e) { showError(e.message); }
+    }
+
+    function solveBisection() {
+      try {
+        const coeffs = parseCoeffs(document.getElementById('bi-coeff').value);
+        const a = parseFloat(document.getElementById('bi-a').value);
+        const b = parseFloat(document.getElementById('bi-b').value);
+        if (isNaN(a) || isNaN(b)) throw new Error("Enter valid interval.");
+        const res = Solver.bisection(coeffs, a, b);
+        displayResult(res, `Bisection on degree-${coeffs.length - 1} polynomial in [${a}, ${b}]`, coeffs);
+      } catch (e) { showError(e.message); }
+    }
+
+    // ── EXAMPLES ─────────────────────────────────────────────────────────
+
+    function loadExample(type) {
+      if (type === 'linear') {
+        switchTab('linear');
+        document.getElementById('l-a').value = 3;
+        document.getElementById('l-b').value = -9;
+        setTimeout(solveLinear, 100);
+      } else if (type === 'quadratic') {
+        switchTab('quadratic');
+        document.getElementById('q-a').value = 1;
+        document.getElementById('q-b').value = -5;
+        document.getElementById('q-c').value = 6;
+        setTimeout(solveQuadratic, 100);
+      } else if (type === 'complex') {
+        switchTab('quadratic');
+        document.getElementById('q-a').value = 1;
+        document.getElementById('q-b').value = 0;
+        document.getElementById('q-c').value = 4;
+        setTimeout(solveQuadratic, 100);
+      } else if (type === 'cubic') {
+        switchTab('cubic');
+        document.getElementById('c-a').value = 1;
+        document.getElementById('c-b').value = -6;
+        document.getElementById('c-c').value = 11;
+        document.getElementById('c-d').value = -6;
+        setTimeout(solveCubic, 100);
+      } else if (type === 'newton') {
+        switchTab('newton');
+        document.getElementById('nr-coeff').value = '1, 0, -4, 0, 4';
+        document.getElementById('nr-guess').value = 1.5;
+        setTimeout(solveNewton, 100);
+      }
+    }
+
+    // Live equation preview
+    ['l-a', 'l-b'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('input', () => {
+        if (currentTab === 'linear') {
+          const a = document.getElementById('l-a').value || 'a';
+          const b = document.getElementById('l-b').value || 'b';
+          document.getElementById('eq-display').textContent = `${a}x + (${b}) = 0`;
+        }
+      });
+    });
+  </script>
+</body>
+
+</html>
